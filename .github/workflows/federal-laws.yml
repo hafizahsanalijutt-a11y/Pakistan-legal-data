@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Complete the site's certificate chain
+        run: bash scripts/fix_ca.sh www.pakistancode.gov.pk pakistancode.gov.pk
       - name: Download from Pakistan Code
         env:
           LETTERS: ${{ github.event.inputs.letters }}
@@ -30,7 +32,7 @@ jobs:
         run: |
           cd out/federal-laws
           ls
-          for d in */; do d=${d%/}; [ "$(ls -A "$d")" ] && zip -qr "../federal-laws-$d.zip" "$d"; done
+          for d in */; do d=${d%/}; if [ -n "$(ls -A "$d")" ]; then zip -qr "../federal-laws-$d.zip" "$d"; fi; done
           cp index.csv ../federal-laws-index.csv
           ls -la ..
       - name: Publish as a release
@@ -38,5 +40,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="federal-laws-$(date +%Y%m%d-%H%M)"
+          shopt -s nullglob
           gh release create "$TAG" out/federal-laws-*.zip out/federal-laws-index.csv \
             --title "Federal laws $(date +%Y-%m-%d)" --notes "Federal laws downloaded from Pakistan Code."
