@@ -1,0 +1,50 @@
+name: Download Sindh High Court judgments
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "AFR (reported/important only) or all"
+        required: false
+        default: "AFR"
+      year_from:
+        description: "First year of order date to download"
+        required: false
+        default: "2025"
+      year_to:
+        description: "Last year of order date to download"
+        required: false
+        default: "2026"
+
+permissions:
+  contents: write
+
+jobs:
+  shc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Complete the site's certificate chain
+        run: bash scripts/fix_ca.sh caselaw.shc.gov.pk
+      - name: Download from caselaw.shc.gov.pk
+        env:
+          MODE: ${{ github.event.inputs.mode }}
+          YEAR_FROM: ${{ github.event.inputs.year_from }}
+          YEAR_TO: ${{ github.event.inputs.year_to }}
+        run: python scripts/shc.py
+      - name: Pack by year and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          cd out/sindh-high-court
+          for d in */; do d=${d%/}; zip -qr "../shc-$d.zip" "$d"; done
+          cp index.csv ../shc-index.csv
+          cd ..
+          ls -la
+          TAG="shc-${{ github.event.inputs.mode }}-${{ github.event.inputs.year_from }}-${{ github.event.inputs.year_to }}-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" shc-*.zip shc-index.csv --title "Sindh High Court judgments ${{ github.event.inputs.mode }} ${{ github.event.inputs.year_from }}-${{ github.event.inputs.year_to }}" --notes "From caselaw.shc.gov.pk"
