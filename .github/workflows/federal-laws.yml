@@ -1,0 +1,42 @@
+name: Download federal laws
+
+on:
+  workflow_dispatch:
+    inputs:
+      letters:
+        description: "Letters to download (e.g. ABC). Leave empty for A-Z."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  laws:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download from Pakistan Code
+        env:
+          LETTERS: ${{ github.event.inputs.letters }}
+        run: |
+          if [ -z "$LETTERS" ]; then unset LETTERS; fi
+          python scripts/federal_laws.py
+      - name: Pack by letter
+        run: |
+          cd out/federal-laws
+          ls
+          for d in */; do d=${d%/}; [ "$(ls -A "$d")" ] && zip -qr "../federal-laws-$d.zip" "$d"; done
+          cp index.csv ../federal-laws-index.csv
+          ls -la ..
+      - name: Publish as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="federal-laws-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" out/federal-laws-*.zip out/federal-laws-index.csv \
+            --title "Federal laws $(date +%Y-%m-%d)" --notes "Federal laws downloaded from Pakistan Code."
