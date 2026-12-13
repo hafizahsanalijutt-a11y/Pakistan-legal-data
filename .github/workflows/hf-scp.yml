@@ -1,0 +1,25 @@
+name: Supreme Court texts from open dataset
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  get:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyarrow
+      - run: python scripts/hf_scp.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out/supreme-court-hf
+          zip -qr ../scp-hf-txt.zip txt index.csv
+          cd ..
+          ls -la
+          gh release create "scp-hf-$(date +%Y%m%d-%H%M)" scp-hf-txt.zip --title "Supreme Court judgment texts (open dataset)" --notes "From Hugging Face dataset Ibtehaj10/supreme-court-of-pak-judgments, MIT licence"
