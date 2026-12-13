@@ -15,6 +15,10 @@ on:
         description: "Last year of order date to download"
         required: false
         default: "2026"
+      date_before:
+        description: "Resume: only judgments dated before this (YYYY-MM-DD)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -35,6 +39,7 @@ jobs:
           MODE: ${{ github.event.inputs.mode }}
           YEAR_FROM: ${{ github.event.inputs.year_from }}
           YEAR_TO: ${{ github.event.inputs.year_to }}
+          DATE_BEFORE: ${{ github.event.inputs.date_before }}
         run: python scripts/shc.py
       - name: Pack by year and publish
         env:

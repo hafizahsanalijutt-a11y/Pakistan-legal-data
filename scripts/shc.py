@@ -16,6 +16,7 @@ MODE = os.environ.get("MODE", "AFR")
 Y1 = int(os.environ.get("YEAR_FROM") or 2025)
 Y2 = int(os.environ.get("YEAR_TO") or datetime.utcnow().year)
 MAX_MIN = float(os.environ.get("MAX_MINUTES", "320"))
+BEFORE = os.environ.get("DATE_BEFORE") or "9999-99-99"  # resume: only order dates before this
 UA = "Mozilla/5.0 (X11; Linux x86_64) legal-research-downloader"
 START = time.time()
 
@@ -83,7 +84,7 @@ def main():
     stopped = False
     for row in rows:
         y = row["order_date"][:4]
-        if not y.isdigit() or not (Y1 <= int(y) <= Y2):
+        if not y.isdigit() or not (Y1 <= int(y) <= Y2) or row["order_date"] >= BEFORE:
             continue
         if (time.time() - START) / 60 > MAX_MIN:
             stopped = True
