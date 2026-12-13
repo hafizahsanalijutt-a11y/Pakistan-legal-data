@@ -1,0 +1,22 @@
+name: Sindh Assembly acts scan
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan
+        run: bash scripts/pas_scan.sh
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && zip -qr ../pas.zip pas && cd ..
+          gh release create "pas-$(date +%Y%m%d-%H%M%S)" pas.zip --prerelease --title "Sindh Assembly acts $(date)" --notes "Sindh Assembly acts scan"
