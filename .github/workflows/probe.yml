@@ -1,0 +1,32 @@
+name: Probe court sites
+
+on:
+  workflow_dispatch:
+    inputs:
+      urls:
+        description: "Space-separated URLs to fetch and save"
+        required: true
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch pages
+        env:
+          URLS: ${{ github.event.inputs.urls }}
+        run: |
+          mkdir -p probe
+          hosts=$(for u in $URLS; do echo "$u" | awk -F/ '{print $3}'; done | sort -u)
+          BUNDLE=$PWD/ca.pem bash scripts/fix_ca.sh $hosts
+          i=0
+          for u in $URLS; do
+            i=$((i+1))
+            code=$(curl -sS -L --cacert ca.pem -m 60 -A "Mozilla/5.0 (X11; Linux x86_64) legal-research-downloader" -o "probe/$i.html" -w '%{http_code} %{size_download} %{url_effective}' "$u" 2>probe/$i.err || true)
+            echo "$i $code $(head -c 200 probe/$i.err) <- $u" | tee -a probe/summary.txt
+            sleep 2
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: probe
+          path: probe/
