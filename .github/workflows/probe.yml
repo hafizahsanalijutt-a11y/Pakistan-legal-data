@@ -25,7 +25,7 @@ jobs:
           i=0
           for u in $URLS; do
             i=$((i+1))
-            code=$(curl -sS -L --cacert ca.pem -m 60 -A "Mozilla/5.0 (X11; Linux x86_64) legal-research-downloader" -o "probe/$i.html" -w '%{http_code} %{size_download} %{url_effective}' "$u" 2>probe/$i.err || true)
+            code=$(curl -sS -L -c cj.txt -b cj.txt --cacert ca.pem -m 60 -A "Mozilla/5.0 (X11; Linux x86_64) legal-research-downloader" -o "probe/$i.html" -w '%{http_code} %{size_download} %{url_effective}' "$u" 2>probe/$i.err || true)
             echo "$i $code $(head -c 200 probe/$i.err) <- $u" | tee -a probe/summary.txt
             sleep 2
           done

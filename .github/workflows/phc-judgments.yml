@@ -1,0 +1,47 @@
+name: Download Peshawar High Court judgments
+
+on:
+  workflow_dispatch:
+    inputs:
+      year_from:
+        description: "First year"
+        required: false
+        default: "2010"
+      year_to:
+        description: "Last year"
+        required: false
+        default: "2026"
+
+permissions:
+  contents: write
+
+jobs:
+  phc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Complete the site's certificate chain
+        run: bash scripts/fix_ca.sh peshawarhighcourt.gov.pk www.peshawarhighcourt.gov.pk
+      - name: Download from peshawarhighcourt.gov.pk
+        env:
+          YEAR_FROM: ${{ github.event.inputs.year_from }}
+          YEAR_TO: ${{ github.event.inputs.year_to }}
+        run: python scripts/phc.py
+      - name: Pack by year and publish
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          cd out/peshawar-high-court
+          zip -qr ../phc-pages.zip _pages
+          for d in [0-9]*/; do d=${d%/}; zip -qr "../phc-$d.zip" "$d"; done
+          cp index.csv ../phc-index.csv || true
+          cd ..
+          ls -la
+          TAG="phc-${{ github.event.inputs.year_from }}-${{ github.event.inputs.year_to }}-$(date +%Y%m%d-%H%M)"
+          gh release create "$TAG" phc-*.zip phc-index.csv --title "Peshawar High Court judgments" --notes "From peshawarhighcourt.gov.pk"
