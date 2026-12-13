@@ -7,6 +7,9 @@ on:
         description: "Space-separated URLs to fetch and save"
         required: true
 
+permissions:
+  contents: write
+
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -26,7 +29,9 @@ jobs:
             echo "$i $code $(head -c 200 probe/$i.err) <- $u" | tee -a probe/summary.txt
             sleep 2
           done
-      - uses: actions/upload-artifact@v4
-        with:
-          name: probe
-          path: probe/
+      - name: Publish probe results
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          zip -qr probe.zip probe
+          gh release create "probe-$(date +%Y%m%d-%H%M%S)" probe.zip --prerelease --title "Probe $(date)" --notes "Site check"
