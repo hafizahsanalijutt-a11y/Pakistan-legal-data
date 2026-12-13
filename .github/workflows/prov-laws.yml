@@ -1,0 +1,24 @@
+name: Provincial laws
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          BUNDLE=$PWD/ca.pem bash scripts/fix_ca.sh sja.gos.pk kpcode.kp.gov.pk balochistancode.gob.pk pabalochistan.gov.pk punjablaws.gov.pk sindhlaws.gov.pk www.pap.gov.pk www.pas.gov.pk
+          CA=$PWD/ca.pem python3 scripts/prov_laws.py
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd out && zip -qr ../prov.zip prov && cd ..
+          gh release create "prov-$(date +%Y%m%d-%H%M%S)" prov.zip --prerelease --title "Provincial laws $(date)" --notes "Provincial laws from official sites"
