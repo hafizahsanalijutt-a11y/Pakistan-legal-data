@@ -34,6 +34,8 @@ def call(method, params):
     body, _ = fetch(BASE + "ihc.asmx/" + method, json.dumps(params).encode(), "application/json; charset=utf-8")
     if not body:
         return None
+    if len(body) < 400:
+        print("  ", method, "->", body[:300], flush=True)
     try:
         d = json.loads(body)["d"]
         return json.loads(d) if isinstance(d, str) and d not in ('"empty"', "empty") else (d if not isinstance(d, str) else [])
@@ -49,16 +51,19 @@ def main():
     os.makedirs(OUT + "/_debug", exist_ok=True)
     fetch(BASE + "index.aspx")
     judges = []
-    for ret in (0, 1):
-        j = call("Juges_GA", {"PISRETIRED": ret, "CUR_REC": None}) or []
-        json.dump(j, open(f"{OUT}/_debug/judges_{ret}.json", "w"), indent=1)
-        judges += j
+    j = call("Juges_GA", {"_params": {"PISRETIRED": 0, "CUR_REC": None}}) or []
+    json.dump(j, open(f"{OUT}/_debug/judges.json", "w"), indent=1)
+    judges += j
+    latest = call("GetLatestJgmntsNew", {}) or []
+    json.dump(latest[:20] if isinstance(latest, list) else latest, open(f"{OUT}/_debug/latest.json", "w"), indent=1)
     ids = {}
     for j in judges:
         jid = str(j.get("JUDGE_ID") or j.get("JUDGECODE") or "")
         if jid: ids[jid] = j.get("JUG_REALNAME", "")
     print(f"{len(ids)} judges", flush=True)
     recs = {}
+    for x in (latest if isinstance(latest, list) else []):
+        recs[str(x.get("O_ID") or x.get("ATTACHMENTS"))] = x
     for jid, name in ids.items():
         for land, afr in (("1", "1"), ("0", "0")):
             r = call("srchDecisionClms", {"PCASENO": "0", "PJUG": jid, "PADV": "0", "PYEAR": "0", "pPrty": "",
