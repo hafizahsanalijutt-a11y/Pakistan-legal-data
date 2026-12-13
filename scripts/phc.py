@@ -52,8 +52,8 @@ def main():
         open(f"{OUT}/_pages/{year}.html", "w", encoding="utf-8").write(page)
         n = 0
         for r in re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S | re.I):
-            links = re.findall(r'href\s*=\s*["\']([^"\']+)["\']', r, re.I)
-            links = [urllib.parse.urljoin(PAGE, html.unescape(l)) for l in links]
+            links = [a or b or c for a, b, c in re.findall(r'href\s*=\s*(?:"([^"]+)"|\'([^\']+)\'|([^\s>]+))', r, re.I)]
+            links = [urllib.parse.quote(urllib.parse.urljoin(PAGE, html.unescape(l)), safe=":/%&-._~()=?+,'") for l in links]
             links = [l for l in links if re.search(r"\.pdf($|\?)|upload|judg|download|attach", l, re.I)
                      and "reportedJudgments.php" not in l]
             if not links:
@@ -66,7 +66,7 @@ def main():
                 n += 1
                 if (time.time() - START) / 60 > MAX_MIN:
                     rows_out.append([year, *cells[:8], "", "skipped_time", link]); continue
-                name = safe(" ".join(c for c in cells if c)[:110])
+                name = safe(((cells[5] + " ") if len(cells) > 5 else "") + (cells[1] if len(cells) > 1 else " ".join(cells))[:100])
                 os.makedirs(f"{OUT}/{year}", exist_ok=True)
                 fn = f"{OUT}/{year}/{name}.pdf"
                 k = 2
@@ -81,7 +81,7 @@ def main():
         print(f"{year}: {n} judgments listed, total saved {ok}", flush=True)
     with open(f"{OUT}/index.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["year", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "c8", "file", "status", "pdf_url"])
+        w.writerow(["year", "s_no", "case", "head_notes", "other_citation", "phc_citation", "decision_date", "sc_status", "category", "file", "status", "pdf_url"])
         w.writerows(rows_out)
     print(f"DONE: {len(rows_out)} listed, {ok} PDFs saved", flush=True)
 
